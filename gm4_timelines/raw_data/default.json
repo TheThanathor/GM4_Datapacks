@@ -3,48 +3,6 @@
   "period_ticks": 24000,
   "time_markers": {},
   "tracks": {
-    "minecraft:visual/sun_angle": {
-      "modifier": null,
-      "ease": "linear",
-      "keyframes": [
-        {
-          "ticks": 0,
-          "value": 0
-        },
-        {
-          "ticks": 24000,
-          "value": 360
-        }
-      ]
-    },
-    "minecraft:visual/star_angle": {
-      "modifier": null,
-      "ease": "linear",
-      "keyframes": [
-        {
-          "ticks": 0,
-          "value": 0
-        },
-        {
-          "ticks": 24000,
-          "value": 360
-        }
-      ]
-    },
-    "minecraft:visual/moon_angle": {
-      "modifier": null,
-      "ease": "linear",
-      "keyframes": [
-        {
-          "ticks": 0,
-          "value": 180
-        },
-        {
-          "ticks": 24000,
-          "value": 540
-        }
-      ]
-    },
     "minecraft:visual/star_brightness": {
       "modifier": "override",
       "ease": "in_out_sine",
