@@ -1,13 +1,13 @@
 id: gm4_zauber_cauldrons
 name: Zauber Cauldrons
-version: 2.0.X
+version: 2.2.X
 
 data_pack:
   load: .
 
 resource_pack:
   load: .
-  
+
 require:
   - bolt
 
@@ -15,16 +15,14 @@ pipeline:
   - gm4_zauber_cauldrons.generate
   - gm4.plugins.extend.module
   - gm4.plugins.include.lib_forceload
-  - gm4.plugins.include.lib_brewing
   - gm4.plugins.include.lib_potion_tracking
 
 meta:
   gm4:
     versioning:
       required:
-        lib_forceload: 1.6.0
-        lib_brewing: 1.5.0
-        lib_potion_tracking: 1.4.0
+        lib_forceload: 1.8.0
+        lib_potion_tracking: 1.6.0
       schedule_loops:
         - main
         - cauldron/extra_items/process_bottled_vex_items
@@ -34,6 +32,10 @@ meta:
         - gm4_resource_pack
         - gm4_zauber_liquids
       notes: []
+    modrinth:
+      project_id: 3vluenrD
+    smithed:
+      pack_id: gm4_zauber_cauldrons
     video: https://www.youtube.com/watch?v=Io1JTFUzyrc
     wiki: https://wiki.gm4.co/wiki/Zauber_Cauldrons
     credits:

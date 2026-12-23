@@ -1,6 +1,6 @@
 id: gm4_audere_shamir
 name: Audere Shamir
-version: 1.6.X
+version: 1.8.X
 
 data_pack:
   load: .
@@ -16,12 +16,12 @@ meta:
   gm4:
     versioning:
       required:
-        gm4_metallurgy: 1.8.0
+        gm4_metallurgy: 1.10.0
       schedule_loops: [main]
     model_data:
       - item: tools
         reference: shamir/audere
-        template: 
+        template:
           name: shamir
           metal: barium
           textures_path: gm4_metallurgy:item/shamir/barium
@@ -31,6 +31,8 @@ meta:
       notes: []
     modrinth:
       project_id: 2rSIqoh7
+    smithed:
+      pack_id: gm4_audere_shamir
     wiki: https://wiki.gm4.co/wiki/Metallurgy/Audere_Shamir
     credits:
       Creator:

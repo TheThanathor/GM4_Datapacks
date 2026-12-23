@@ -704,17 +704,6 @@
       "hash": "7ec650f7cee4d232b2f48833d2095448ca2f39c3",
       "parent_module": "gm4_relocators"
     },
-    "gm4_scuba_gear:scuba_helmet": {
-      "uuid": [
-        -1411342862,
-        -1228846809,
-        -1234065086,
-        1387403600
-      ],
-      "value": "eyd0ZXh0dXJlcyc6IHsnU0tJTic6IHsndXJsJzogJ2h0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvZWY2YWVlYzM2ZjQ2MmRlYjUzOTc0NWFhMzY4MThiNmQ0NGIwYzk1OGViNTY4NTJlYTAyZTM0YzMzZmRiZGZmMCd9fX0=",
-      "hash": "4a257159fd9d30ceff7484d393efe9ed2e399abf",
-      "parent_module": "gm4_scuba_gear"
-    },
     "gm4_smelteries:smeltery": {
       "uuid": [
         1784636653,
@@ -1077,6 +1066,17 @@
       "value": "eyd0ZXh0dXJlcyc6IHsnU0tJTic6IHsndXJsJzogJ2h0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvNGNkOGI2YzYzMjE2ZTViYjYxYzg4ZGQwNTUwNjg3YmMxNDZmODY3NjdkMTA5YzVmMjk0MjY2NmY1MTI4MDQxMyd9fX0=",
       "hash": "73367ae720fb1df246057aaccb4ff07e298e1869",
       "parent_module": "gm4_liquid_tanks"
+    },
+    "gm4_potion_liquids:liquids/freezing": {
+      "uuid": [
+        1737075029,
+        1450199065,
+        -1665715973,
+        -804047729
+      ],
+      "value": "eyd0ZXh0dXJlcyc6IHsnU0tJTic6IHsndXJsJzogJ2h0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvZDY4NzI4Mzk2NWZiZWM0NTkwMTk4ZmVlMDk1MzFiMzVmMDQ1MjZmMzY2YWI5ZDdjZTgxM2Q1YTAxOTVlZDA3Yyd9fX0=",
+      "hash": "731b61d1ded70ea0277bb08f3a49ec9ce1f1637b",
+      "parent_module": "gm4_potion_liquids"
     }
   },
   "nonnative_references": {

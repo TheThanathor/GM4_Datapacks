@@ -7,13 +7,13 @@
           "type": {
             "tags": [
               {
-                "id": "minecraft:witch_resistant_to",
+                "id": "#minecraft:witch_resistant_to",
                 "expected": true
               }
             ]
           },
           "source_entity": {
-            "type": "minecraft:evoker"
+            "minecraft:entity_type": "minecraft:evoker"
           }
         }
       }

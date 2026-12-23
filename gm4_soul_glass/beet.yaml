@@ -1,6 +1,6 @@
 id: gm4_soul_glass
 name: Soul Glass
-version: 1.7.X
+version: 1.9.X
 
 require:
   - bolt
@@ -16,8 +16,8 @@ meta:
   gm4:
     versioning:
       required:
-        lib_machines: 1.5.0
-      schedule_loops: 
+        lib_machines: 1.7.0
+      schedule_loops:
         - main
         - beacon_clock
     model_data:
@@ -34,6 +34,8 @@ meta:
         - On versions <1.21, Blast Furnaces may need to be broken and replaced to be able to craft Soul Glass when the module is first installed.
     modrinth:
       project_id: Hi8fkYoI
+    smithed:
+      pack_id: gm4_soul_glass
     wiki: https://wiki.gm4.co/wiki/Soul_Glass
     credits:
       Creators:

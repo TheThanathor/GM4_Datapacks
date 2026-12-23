@@ -1,19 +1,16 @@
-[
-    {
-        "condition": "minecraft:entity_properties",
-        "entity": "this",
-        "predicate": {
-            "nbt": "{OnGround:0b}"
-        }
-    },
-    {
-        "condition": "minecraft:inverted",
-        "term": {
-            "condition": "minecraft:entity_properties",
-            "entity": "this",
-            "predicate": {
-                "vehicle": {}
+{
+    "type": "minecraft:inverted",
+    "term": {
+        "type": "minecraft:any_of",
+        "terms": [
+            "gm4:on_ground",
+            {
+                "type": "minecraft:entity_properties",
+                "entity": "this",
+                "predicate": {
+                    "vehicle": {}
+                }
             }
-        }
+        ]
     }
-]
+}

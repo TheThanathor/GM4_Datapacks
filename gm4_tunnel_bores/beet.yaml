@@ -1,6 +1,6 @@
 id: gm4_tunnel_bores
 name: Tunnel Bores
-version: 1.7.X
+version: 1.9.X
 
 data_pack:
   load: .
@@ -16,7 +16,7 @@ meta:
   gm4:
     versioning:
       required:
-        lib_machines: 1.5.0
+        lib_machines: 1.7.0
       schedule_loops: [pulse_check]
     model_data:
       - item: furnace_minecart
@@ -33,8 +33,13 @@ meta:
         - gm4_ziprails
         - gm4_vertical_rails
       notes: []
+      sponsor:
+        name: Rhinorulez
+        game_profile: 4b7c0430-ca32-4a1f-babf-bc2137242dcb
     modrinth:
       project_id: L32wQVcn
+    smithed:
+      pack_id: gm4_tunnel_bores
     wiki: https://wiki.gm4.co/wiki/Tunnel_Bores
     credits:
       Creator:

@@ -1,0 +1,19 @@
+{
+    "criteria": {
+        "requirement": {
+            "trigger": "minecraft:tame_animal",
+            "conditions": {
+                "entity": {
+                    "type": "minecraft:entity_properties",
+                    "entity": "this",
+                    "predicate": {
+                        "minecraft:entity_type": "#gm4_horsemanship:trainable"
+                    }
+                }
+            }
+        }
+    },
+    "rewards": {
+        "function": "gm4_horsemanship:level/tame_horse"
+    }
+}

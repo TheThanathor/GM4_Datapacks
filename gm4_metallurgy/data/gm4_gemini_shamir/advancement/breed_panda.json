@@ -4,7 +4,11 @@
       "trigger": "minecraft:bred_animals",
       "conditions": {
         "child": {
-          "type": "panda"
+          "type": "minecraft:entity_properties",
+          "entity": "this",
+          "predicate": {
+            "minecraft:entity_type": "panda"
+          }
         }
       }
     }

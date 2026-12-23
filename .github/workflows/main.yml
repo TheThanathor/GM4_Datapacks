@@ -7,20 +7,19 @@ on:
   workflow_dispatch:
 
 env:
-  VERSION: '26.1'
+  VERSION: '26.4'
   COMMIT_MSG: ${{ github.event.head_commit.message }}
 
 jobs:
   build:
     runs-on: ubuntu-24.04
     concurrency:
-      group: ${{ github.event_name != 'pull_request' && 'release' || format('pr-{0}', github.event.number) }}
+      group: ${{ case(github.event_name != 'pull_request', 'release', format('pr-{0}', github.event.number)) }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Checkout release branch
-        if: github.event_name != 'pull_request'
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           ref: release
           path: release
@@ -38,14 +37,14 @@ jobs:
         env:
           BEET_MODRINTH_TOKEN: ${{ secrets.MODRINTH_TOKEN }}
           BEET_SMITHED_TOKEN: ${{ secrets.SMITHED_TOKEN }}
-          LOG_LEVEL: ${{ runner.debug == 1 && 'DEBUG' || 'INFO'}}
+          LOG_LEVEL: ${{ case(runner.debug == 1, 'DEBUG', 'INFO') }}
           MASTER_BUILD: true
 
       - name: Build all modules for pull request
         if: github.event_name == 'pull_request'
         run: uv run beet -p beet-release.yaml -l ${{ env.LOG_LEVEL }} build
         env:
-          LOG_LEVEL: ${{ runner.debug == 1 && 'DEBUG' || 'INFO'}}
+          LOG_LEVEL: ${{ case(runner.debug == 1, 'DEBUG', 'INFO') }}
 
       - name: Remove non-modules for artifact
         if: github.event_name == 'pull_request'
@@ -54,11 +53,15 @@ jobs:
           rm release/$VERSION/lib_*
           rm release/$VERSION/meta.json
 
-      - name: Upload artifact
-        if: github.event_name == 'pull_request'
-        uses: actions/upload-artifact@v4
+      - name: Retrieve commit sha
+        run: echo "SHORT_SHA=$(echo ${{ github.sha }} | cut -c1-7)" >> $GITHUB_ENV
+
+      - name: Upload zip artifact
+        uses: actions/upload-artifact@v7
         with:
-          name: 'Modules for pull request #${{ github.event.number }}'
+          name: "${{ format('Modules for {0} #{1}', \
+            case(github.event_name != 'pull_request', 'publish', 'pull request'),\
+            case(github.event_name != 'pull_request', env.SHORT_SHA, github.event.number)) }}"
           path: ${{ github.workspace }}/release/${{ env.VERSION }}/
 
       - name: Commit release
@@ -72,11 +75,29 @@ jobs:
 
       - name: Push release
         if: github.event_name != 'pull_request'
-        uses: ad-m/github-push-action@v0.8.0
+        uses: ad-m/github-push-action@v1.3.0
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
           directory: release
           branch: release
+
+      - name: Upload .beet_cache as artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: .beet_cache
+          path: ${{ github.workspace }}/.beet_cache/
+          include-hidden-files: true
+          retention-days: 2
+
+      - name: Rename log file
+        run: mv ${{ github.workspace }}/logs/summary_logs.pkl ${{ github.workspace }}/logs/build_log.pkl
+
+      - name: Upload logs as artifact
+        uses: actions/upload-artifact@v7
+        with:
+          path: ${{ github.workspace }}/logs/build_log.pkl
+          archive: false
+          retention-days: 2
 
   test:
     strategy:
@@ -86,15 +107,14 @@ jobs:
           # https://fabricmc.net/use/server/
           # https://modrinth.com/mod/fabric-api/versions
           # https://modrinth.com/mod/packtest/versions
-          - version: '26.1'
-            fabric_server_url: https://meta.fabricmc.net/v2/versions/loader/26.1-snapshot-6/0.18.4/1.1.1/server/jar
-            fabric_api_url: https://cdn.modrinth.com/data/P7dR8mSH/versions/WAZ95Yd8/fabric-api-0.143.2%2B26.1.jar
-            packtest_url: https://cdn.modrinth.com/data/XsKUhp45/versions/eupLiv70/packtest-2.5.0-beta1.jar
-            command_limit_tracer_url: https://cdn.modrinth.com/data/Ao12dSbt/versions/DxBN5h3K/commandlimittracer-0.2.0.jar
+          - version: '26.4'
+            fabric_server_url: https://meta.fabricmc.net/v2/versions/loader/26.4/0.20.1/1.1.2/server/jar
+            fabric_api_url: https://cdn.modrinth.com/data/P7dR8mSH/versions/Bslqen7E/fabric-api-0.168.1%2B26.4.jar
+            packtest_url: https://cdn.modrinth.com/data/XsKUhp45/versions/Qe5LFD8F/packtest-2.10.0-beta-1.jar
     name: 'test-${{ matrix.version }}'
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Set up uv
         uses: astral-sh/setup-uv@v7
@@ -102,10 +122,10 @@ jobs:
       - name: Build all modules for tests
         run: uv run beet -p beet-test.yaml -l ${{ env.LOG_LEVEL }} build
         env:
-          LOG_LEVEL: ${{ runner.debug == 1 && 'DEBUG' || 'INFO'}}
+          LOG_LEVEL: ${{ case(runner.debug == 1, 'DEBUG', 'INFO') }}
 
       - name: Setup Java
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v6
         with:
           distribution: 'temurin'
           java-version: '25'
@@ -116,7 +136,6 @@ jobs:
           mkdir mods
           curl -o mods/fabric-api.jar ${{ matrix.fabric_api_url }}
           curl -o mods/packtest.jar ${{ matrix.packtest_url }}
-          curl -o mods/command_limit_tracer.jar ${{ matrix.command_limit_tracer_url }}
 
       - name: Copy packs to world
         run: |
@@ -131,7 +150,81 @@ jobs:
 
       - name: Upload test world
         if: ${{ failure() && steps.run-tests.conclusion == 'failure' }}
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: 'Test world in ${{ matrix.version }} for ${{ github.sha }}'
           path: ${{ github.workspace }}/world/
+
+  publish:
+    runs-on: ubuntu-24.04
+    if: github.event_name != 'pull_request'
+    needs: build
+    strategy:
+      matrix:
+        platform: [modrinth, smithed]
+    concurrency:
+      group: 'publish-${{ matrix.platform }}'
+    name: 'publish'
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Retrieve commit sha
+        run: echo "SHORT_SHA=$(echo ${{ github.sha }} | cut -c1-7)" >> $GITHUB_ENV
+
+      - name: Download module zips from artifact
+        uses: actions/download-artifact@v7
+        with:
+          name: 'Modules for publish #${{ env.SHORT_SHA }}'
+          path: ${{ github.workspace }}/release/${{ env.VERSION }}/
+
+      - name: Restore .beet_cache from artifact
+        uses: actions/download-artifact@v7
+        with:
+          name: .beet_cache
+          path: ${{ github.workspace }}/.beet_cache
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@v7
+
+      - name: Publish all modules
+        run: uv run beet -p beet-publish.yaml -l ${{ env.LOG_LEVEL }} -s meta.gm4.publish_to=${{ matrix.platform }} build
+        env:
+          BEET_MODRINTH_TOKEN: ${{ secrets.MODRINTH_TOKEN }}
+          BEET_SMITHED_TOKEN: ${{ secrets.SMITHED_TOKEN }}
+          LOG_LEVEL: ${{ case(runner.debug == 1, 'DEBUG', 'INFO') }}
+
+      - name: Rename log file
+        run: mv ${{ github.workspace }}/logs/summary_logs.pkl ${{ github.workspace }}/logs/publish_${{ matrix.platform }}_log.pkl
+
+      - name: Upload logs as artifact
+        uses: actions/upload-artifact@v7
+        with:
+          path: ${{ github.workspace }}/logs/publish_${{ matrix.platform }}_log.pkl
+          archive: false
+          retention-days: 2
+
+  summarize:
+    runs-on: ubuntu-24.04
+    needs: [build, publish]
+    if: ${{ always() }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Restore .beet_cache from artifact
+        uses: actions/download-artifact@v7
+        with:
+          name: .beet_cache
+          path: ${{ github.workspace }}/.beet_cache
+
+      - name: Restore log files from artifacts
+        uses: actions/download-artifact@v8
+        with:
+          pattern: '*_log.pkl'
+          path: ${{ github.workspace }}/logs
+          merge-multiple: true
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@v7
+
+      - name: Summarize build logs
+        run: uv run beet -p beet-summarize.yaml -s meta.gm4.summarize_type=${{ case(github.event_name != 'pull_request', 'release', 'pull_request') }} build

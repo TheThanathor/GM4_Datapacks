@@ -1,6 +1,6 @@
 id: gm4_teleportation_anchors
 name: Teleportation Anchors
-version: 1.7.X
+version: 1.9.X
 
 data_pack:
   load: .
@@ -16,7 +16,7 @@ meta:
   gm4:
     versioning:
       required:
-        lib_machines: 1.5.0
+        lib_machines: 1.7.0
       schedule_loops:
         - main
         - tick
@@ -60,6 +60,8 @@ meta:
       notes: []
     modrinth:
       project_id: CQkaELVA
+    smithed:
+      pack_id: gm4_teleportation_anchors
     wiki: https://wiki.gm4.co/wiki/Teleportation_Anchors
     credits:
       Creator:
