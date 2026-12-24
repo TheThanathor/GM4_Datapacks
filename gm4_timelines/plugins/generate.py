@@ -145,8 +145,8 @@ def generate_wave(days, layers, shape, name, ranked=False, default_tick=0):
 
     return sample
 
-## | GLOOM
 
+## | GLOOM
 def generate_gloom_wave(days):
     def shape(level, tick):
         # gloom ranges from 0.75 to 1 at noon and 0.01 to 0.5 at midnight.
@@ -194,6 +194,7 @@ def generate_gloom_timeline(gloom_wave):
             }
         }
     }
+
 
 ## | CLOUD
 def generate_cloud_height_wave(days):
@@ -247,6 +248,7 @@ def generate_cloud_timeline(height_wave, alpha_wave, shade_wave):
         }
     }
 
+
 ## | FOG
 def generate_fog_wave(days, curve):
     def shape(level, tick):
@@ -291,8 +293,8 @@ def generate_fog_timeline(fog_wave):
         }
     }
 
-## | MOOD
 
+## | MOOD
 def generate_mood_track(options):
     # check which moods are eligible (weight above 0)
     eligible = [option for option in options if option[2] > 0]
@@ -384,6 +386,7 @@ def generate_mood_timeline(mood_track):
             },
         },
     }
+
 
 # | SEASONS
 def blend(values):
