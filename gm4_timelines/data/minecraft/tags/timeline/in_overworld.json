@@ -1,0 +1,10 @@
+{
+    "replace": false,
+    "values": [
+        "gm4_timelines:cloud",
+        "gm4_timelines:fog",
+        "gm4_timelines:gloom",
+        "gm4_timelines:mood",
+        "gm4_timelines:season"
+    ]
+}

@@ -5,6 +5,9 @@ version: 1.0.X
 data_pack:
   load: .
 
+require:
+  - gm4_timelines.plugins.generate
+
 pipeline:
   - gm4.plugins.extend.module
 

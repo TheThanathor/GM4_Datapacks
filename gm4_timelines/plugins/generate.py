@@ -1,385 +1,438 @@
-from beet import Context, JsonFile, Function, NamespaceFileScope # pyright: ignore[reportMissingImports]
-from pydantic import BaseModel # pyright: ignore[reportMissingImports]
-from typing import Tuple, Dict, Any, List, Optional, ClassVar
-from pathlib import Path
-import json
-import copy
+from beet import Context
+from beet.library.data_pack import Timeline
+import math
+import random
+from bisect import bisect_left
 
-TICK_OFFSET: int = 6000
+
+## | SETTINGS
 DAY_DURATION_TICKS: int = 24000
-FOLDER_PATH: Path = Path("gm4_timelines/raw_data")
-SLIME_VALUES: Dict[str, float] = {
-    "full_moon": 0.5,
-    "waning_gibbous": 0.375,
-    "third_quarter": 0.25,
-    "waning_crescent": 0.125,
-    "new_moon": 0,
-    "waxing_crescent": 0.125,
-    "first_quarter": 0.25,
-    "waxing_gibbous": 0.375,
-}
+WEATHER_SEED = "WatEenWeertjeHe"
 
-# ------------------
-# - PYDANTIC STUFF -
-# ------------------
+# we use these values to make sure it takes a long time before we get into a loop
+LENGTH_FOG = 89
+LENGTH_CLOUD = 79
+LENGTH_GLOOM = 83
+LENGTH_MOOD = 97
+LENGTH_SEASON = 73
 
-class Keyframe(BaseModel):
-    ticks: int
-    value: Any
+# these match the vanilla sample points
+SUNSET_TICK_SAMPLE_POINTS = [71, 310, 565, 730, 11270, 11397, 11522, 11690, 11929, 12243, 12358, 12512, 12613, 12732, 12841, 13035, 13252, 13775, 13888, 14039, 14192, 21807, 21961, 22112, 22225, 22748, 22965, 23159, 23272, 23488, 23642, 23757]
+SUNSET_COLORS = [
+    #(sunset color, brightness, weight)
+    ("#d85f33", 0.80, 10), # vanilla
+    ("#dd6a44", 0.80, 6),
+    ("#f0903c", 0.95, 6),
+    ("#e8823a", 0.90, 6),
+    ("#e3b35e", 0.90, 5),
+    ("#e6a04c", 0.95, 5),
+    ("#e0705a", 0.85, 5),
+    ("#cc5c70", 0.75, 4),
+    ("#e8907a", 0.90, 4),
+    ("#c98f70", 0.70, 4),
+    ("#d77a8c", 0.85, 4),
+    ("#d4502f", 0.80, 4),
+    ("#c23f2a", 0.70, 4),
+    ("#8c74a0", 0.70, 3),
+    ("#b05a80", 0.70, 3),
+    ("#a8688c", 0.65, 3),
+    ("#d9a27a", 0.75, 2),
+    ("#a88f78", 0.60, 2),
+    ("#b8875c", 0.60, 2),
+    ("#9c7a78", 0.55, 2),
+    ("#80808a", 0.50, 2),
+    ("#8a8894", 0.55, 1),
+    ("#7c5a5c", 0.45, 1),
+    ("#66606e", 0.35, 1),
+]
+FOG_CURVE = [
+    # (percentage, foggyness) - e.g. the foggiest 20% of days have a foggyness at or below 0.33, foggyness is a multiplier to the fog distance
+    (0.00, 0.01),
+    (0.02, 0.05),
+    (0.07, 0.15),
+    (0.20, 0.33),
+    (0.55, 0.5),
+    (0.75, 1.0),
+    (1.00, 1.0)
+    ]
+# seasons are custom defined as they're more consistent during their duration
+SEASON_BLEND_DAYS = 5
+SEASONS = [
+    ("spring", 17, {"sky_add": "#020604", "tint": "#f6fff8", "water": "#f0fff8",
+                    "cloud_height": 0.9, "fog": 1.0, "water_fog": 1.2, "stars": 1.0}),
+    ("summer", 23, {"sky_add": "#0c0804", "tint": "#fffaf0", "water": "#ffffff",
+                    "cloud_height": 1.25, "fog": 1.0, "water_fog": 1.1, "stars": 0.75}),
+    ("autumn", 18, {"sky_add": "#080400", "tint": "#f2e6d8", "water": "#d8d0b8",
+                    "cloud_height": 1.0, "fog": 0.75, "water_fog": 0.8, "stars": 1.0}),
+    ("winter", 15, {"sky_add": "#040a14", "tint": "#e4eeff", "water": "#d8e4ff",
+                    "cloud_height": 0.75, "fog": 0.9, "water_fog": 1.0, "stars": 1.5}),
+]
 
-class TimeMarker(BaseModel):
-    show_in_commands: bool
-    ticks: int
-
-class Track(BaseModel):
-    modifier: Optional[str] = None
-    ease: Optional[Any] = None
-    keyframes: List[Keyframe] = []
-
-class TimelineData(BaseModel):
-    clock: str
-    period_ticks: int
-    time_markers: Dict[str, TimeMarker]
-    tracks: Dict[str, Track] = {}
-
-class ScheduleEntry(BaseModel):
-    time: int
-    effects: Dict[str, Any] = {}
-    functions: List[str] = []
-
-class DayData(BaseModel):
-    settings: Dict[str, Any] = {}
-    schedule: List[ScheduleEntry] = []
-
-class Timeline(JsonFile):
-    scope: ClassVar[NamespaceFileScope] = ("timeline",)
-    extension: ClassVar[str] = ".json"
 
 
-# -------------
-# - FUNCTIONS -
-# -------------
-
+## | MAIN
 def beet_default(ctx: Context) -> None:
-    # We register Timeline to Beet here since it doesn't support it yet, when it does this can be removed
-    ctx.data.extend_namespace += [Timeline]
 
-    default_file = FOLDER_PATH / "default.json"
+    ## MOOD
+    timeline_mood = generate_mood_timeline(
+        generate_mood_track(SUNSET_COLORS)
+    )
+    ctx.data["gm4_timelines:mood"] = Timeline(timeline_mood)
 
-    with default_file.open("r", encoding="utf-8") as f:
-        data_dict = json.load(f)
-    timeline = TimelineData(**data_dict)
-    
-    timeline, id_list, day_data = register_days(ctx, timeline)
+    ## FOG
+    timeline_fog = generate_fog_timeline(
+        generate_fog_wave(LENGTH_FOG, FOG_CURVE)
+    )
+    ctx.data["gm4_timelines:fog"] = Timeline(timeline_fog)
 
-    timeline = remove_null_entries(timeline)
+    ## CLOUD
+    timeline_cloud = generate_cloud_timeline(
+        generate_cloud_height_wave(LENGTH_CLOUD),
+        generate_cloud_alpha_wave(LENGTH_CLOUD),
+        generate_cloud_shade_wave(LENGTH_CLOUD),
+    )
+    ctx.data["gm4_timelines:cloud"] = Timeline(timeline_cloud)
+
+    ## GLOOM
+    timeline_gloom = generate_gloom_timeline(
+        generate_gloom_wave(LENGTH_GLOOM)
+    )
+    ctx.data["gm4_timelines:gloom"] = Timeline(timeline_gloom)
+
+    ## SEASON
+    ctx.data["gm4_timelines:season"] = Timeline(generate_season_timeline())
 
 
-    # add empty space at the end of the timeline to loop nicer with the datapack
-    timeline.period_ticks += DAY_DURATION_TICKS
 
-    # day registry
-    ctx.data["gm4_timelines:register/days"] = Function([
-        "# register days",
-        "# generated from generate.py",
-        "",
-        f'data modify storage gm4_timelines:registry day_data set value {day_data}',
-        f'scoreboard players set $time_markers_start gm4_timelines_data {timeline.period_ticks}'
-    ])
+## | HELPERS
+def apply_brightness(color, brightness):
+    """
+    Scales the R, G and B channels of an RGB or ARGB color and returns it.
+    Brightness 1 = unchanged, 0 = black
+    """
+    digits = color.lstrip("#")
+    alpha, rgb = digits[:-6], digits[-6:]
+    channels = [int(rgb[i:i + 2], 16) for i in (0, 2, 4)]
+    scaled = [min(max(int(c * brightness + 0.5), 0), 255) for c in channels]
+    return "#" + alpha + "".join(f"{c:02x}" for c in scaled)
 
-    # add markers for default behaviour
-    default_markers = {
-                "minecraft:day": TimeMarker(
-                    show_in_commands=True,
-                    ticks = timeline.period_ticks
-                ),
-                "minecraft:midnight": TimeMarker(
-                    show_in_commands=True,
-                    ticks = timeline.period_ticks + 1001
-                ),
-                "minecraft:night": TimeMarker(
-                    show_in_commands=True,
-                    ticks = timeline.period_ticks + 2002
-                ),
-                "minecraft:noon": TimeMarker(
-                    show_in_commands=True,
-                    ticks = timeline.period_ticks + 3003
-                )
+def generate_wave(days, layers, shape, name, ranked=False, default_tick=0):
+    """
+    Generate a smooth looping wave by stacking sine waves.
+    days: loop length
+    layers: list of (cycles, strength), where cycles is how often a sine repeats per loop, and strength is how much the sine is weighted in the resulting wave
+    shape: function(level, tick) to determine the final value
+    name: added to the weather seed to make it different per wave
+    ranked: replace value by share of the wave with a lower value
+    default_tick: offset for the wave, used to make sure it lines up with noon (6000) or other time
+    """
+    rng = random.Random(f"{WEATHER_SEED}-{name}")
+    waves = [(c, s, rng.uniform(0, math.tau)) for c, s in layers]
+    total = sum(s for _, s, _ in waves)
+
+    def level_at(t):
+        wave = sum(s * math.sin(math.tau * c * t / days + p) for c, s, p in waves)
+        return 0.5 + 0.5 * wave / total
+
+    if ranked:
+        samples = sorted(level_at(i * days / 5000) for i in range(5000))
+
+    def sample(day, tick=default_tick):
+        level = level_at(day + tick / 24000)
+        if ranked:
+            level = bisect_left(samples, level) / len(samples)
+        return round(shape(level, tick), 3)
+
+    return sample
+
+## | GLOOM
+
+def generate_gloom_wave(days):
+    def shape(level, tick):
+        # gloom ranges from 0.75 to 1 at noon and 0.01 to 0.5 at midnight.
+        noon = 0.75 + 0.25 * level
+        midnight = 0.01 + 0.49 * level
+        # daylight is a cosine with value 1 at noon, 0 at midnight
+        daylight = 0.5 + 0.5 * math.cos(math.tau * (tick - 6000) / 24000)
+        return midnight + (noon - midnight) * daylight
+
+    return generate_wave(days, [(5, 0.6), (17, 1.0), (31, 0.7)], shape, "gloom", default_tick=6000)
+
+def generate_gloom_timeline(gloom_wave):
+    keyframes = [
+    {"ticks": day * DAY_DURATION_TICKS + tick, "value": gloom_wave(day, tick)}
+    for day in range(LENGTH_GLOOM)
+    for tick in range(0, DAY_DURATION_TICKS, 6000)]
+
+    sky_keyframes = []
+    cloud_keyframes = []
+    for keyframe in keyframes:
+        sky_keyframes.append({
+            "ticks": keyframe["ticks"],
+            "value": apply_brightness("#ffffff", keyframe["value"])
+        })
+        cloud_keyframes.append({
+            "ticks": keyframe["ticks"],
+            "value": apply_brightness("#ffffffff", keyframe["value"])
+        })
+
+    return {
+        "period_ticks": LENGTH_GLOOM * DAY_DURATION_TICKS,
+        "clock": "minecraft:overworld",
+        "tracks": {
+            "minecraft:visual/sky_light_factor": {
+                "modifier": "multiply",
+                "keyframes": keyframes
+            },
+            "minecraft:visual/sky_color": {
+                "modifier": "multiply",
+                "keyframes": sky_keyframes
+            },
+            "minecraft:visual/cloud_color": {
+                "modifier": "multiply",
+                "keyframes": cloud_keyframes
             }
-    for marker_name, src_marker in default_markers.items():
-        timeline.time_markers[marker_name] = copy.deepcopy(src_marker)
-    timeline.period_ticks += 4004
+        }
+    }
 
-    # add the time markers
-    for id in id_list:
-        timeline.time_markers[f"gm4_timelines:{id}"] = TimeMarker(
-            show_in_commands=True,
-            ticks = timeline.period_ticks
-        )
-        timeline.period_ticks += 1001
+## | CLOUD
+def generate_cloud_height_wave(days):
+    def shape(level, tick):
+        # range between 0.5 and 1.5, applied to cloud height
+        return 0.5 + level
 
-    ctx.data["minecraft:day"] = Timeline(timeline.model_dump())
+    return generate_wave(days, [(4, 1.0), (11, 0.6), (23, 0.4)], shape, "cloud_height")
 
+def generate_cloud_alpha_wave(days):
+    def shape(level, tick):
+        # level below 0.3 > 0 no clouds
+        # level 0.3 to 0.6 > 0..1 fading clouds
+        # level above 0.6 > 1 normal clouds
+        return min(max((level - 0.3) / 0.3, 0), 1)
 
+    return generate_wave(days, [(7, 0.6), (19, 1.0), (37, 0.5)], shape, ranked=True, name="cloud_alpha")
 
-def remove_null_entries(data: TimelineData) -> TimelineData:
-    """
-    Remove 'modifier' and/or 'ease' keys from each track
-    if their value is null.
+def generate_cloud_shade_wave(days):
+    def shape(level, tick):
+        # range between 0.85 and 1, applied to cloud shade
+        return 0.85 + 0.15 * level
 
-    Args:
-        data: Timeline data whose entries will be removed.
+    return generate_wave(days, [(6, 1.0), (13, 0.6), (29, 0.4)], shape, name="cloud_shade")
 
-    Returns:
-        modified TimelineData instance.
-    """
-    result = copy.deepcopy(data)
+def generate_cloud_timeline(height_wave, alpha_wave, shade_wave):
+    height_keyframes = []
+    color_keyframes = []
 
-    for _, track_data in result.tracks.items():
-        if getattr(track_data, "modifier", None) is None:
-            delattr(track_data, "modifier")
-        if getattr(track_data, "ease", None) is None:
-            delattr(track_data, "ease")
+    for day in range(LENGTH_CLOUD):
+        for tick in range(0, DAY_DURATION_TICKS, 6000):
+            ticks = day * DAY_DURATION_TICKS + tick
+            height_keyframes.append({"ticks": ticks, "value": height_wave(day, tick)})
 
-    return result
+            alpha = int(alpha_wave(day, tick) * 255 + 0.5)
+            color = apply_brightness(f"#{alpha:02x}ffffff", shade_wave(day, tick))
+            color_keyframes.append({"ticks": ticks, "value": color})
 
+    return {
+        "period_ticks": LENGTH_CLOUD * DAY_DURATION_TICKS,
+        "clock": "minecraft:overworld",
+        "tracks": {
+            "minecraft:visual/cloud_height": {
+                "modifier": "multiply",
+                "keyframes": height_keyframes
+            },
+            "minecraft:visual/cloud_color": {
+                "modifier": "multiply",
+                "keyframes": color_keyframes
+            }
+        }
+    }
 
+## | FOG
+def generate_fog_wave(days, curve):
+    def shape(level, tick):
+        # interpolate linearly: value = y0 + (y1 - y0) * (how far level is from x0 to x1)
+        for (x0, y0), (x1, y1) in zip(curve, curve[1:]):
+            if level <= x1:
+                value = y0 + (y1 - y0) * (level - x0) / (x1 - x0)
+                break
+        # add a daily cycle, 1.0 at tick 23000 (before sunrise), and 0.2 at tick 11000,
+        # this is applied to the foggyness, so it tends to lift during the day.
+        morning = 0.6 + 0.4 * math.cos(math.tau * (tick - 23000) / 24000)
+        return max(value, 0.01) ** morning
 
-def register_days(ctx: Context, data: TimelineData) -> TimelineData:
-    """
-    Load day definition files from either dev or days folder. Build combined
-    timeline by concatenating the tracks of each day's timeline
+    return generate_wave(days, [(5, 0.6), (13, 1.0), (29, 0.8)], shape, "fog", ranked=True, default_tick=23000)
 
-    Args:
-        data: Base timeline used as the default state for each generated day.
+def generate_fog_timeline(fog_wave):
+    keyframes = [
+    {"ticks": day * DAY_DURATION_TICKS + tick, "value": fog_wave(day, tick)}
+    for day in range(LENGTH_FOG)
+    for tick in range(0, DAY_DURATION_TICKS, 3000)]
 
-    Returns:
-        TimelineData instance representing the concatenated day timeline.
-    """
-    dev_folder = FOLDER_PATH / "dev"
-    dev_files = list(dev_folder.glob("*.json"))
+    return {
+        "period_ticks": LENGTH_FOG * DAY_DURATION_TICKS,
+        "clock": "minecraft:overworld",
+        "tracks": {
+            "minecraft:visual/fog_end_distance": {
+                "modifier": "multiply",
+                "keyframes": keyframes
+            },
+            "minecraft:visual/sky_fog_end_distance": {
+                "modifier": "multiply",
+                "keyframes": keyframes
+            },
+            "minecraft:visual/cloud_fog_end_distance": {
+                "modifier": "multiply",
+                "keyframes": keyframes
+            },
+            "minecraft:visual/star_brightness": {
+                "modifier": "multiply",
+                "keyframes": keyframes
+            }
+        }
+    }
 
-    if dev_files:
-        return process_day_files(ctx, dev_folder, data)
-    else:
-        days_folder = FOLDER_PATH / "days"
-        return process_day_files(ctx, days_folder, data)
+## | MOOD
 
+def generate_mood_track(options):
+    # check which moods are eligible (weight above 0)
+    eligible = [option for option in options if option[2] > 0]
 
+    # fill with random moods, at least 1 of each entry.
+    rng = random.Random(f"{WEATHER_SEED}-mood")
+    weights = [weight for _, _, weight in eligible]
+    picks = eligible + rng.choices(eligible, weights=weights, k=LENGTH_MOOD - len(eligible))
+    rng.shuffle(picks)
 
-def process_day_files(
-        ctx: Context,
-        folder_path: Path,
-        default_data: TimelineData
-        ) -> TimelineData:
-    """
-    Load each day definition from provided folder and build a timeline for them.
-    Days are added once per supported moon phase. Also collects metadata needed to
-    register the day into storage for the datapack.
+    return picks
 
-    Args:
-        folder_path: Directory containing day definition JSON files.
-        default_data: Default timeline used as a base for each day.
+def generate_mood_timeline(mood_track):
+    period = len(mood_track) * DAY_DURATION_TICKS
+    sunrise_sunset_keyframes = []
+    sky_light_keyframes = []
+    fog_keyframes = []
+    sky_keyframes = []
 
-    Returns:
-        TimelineData instance representing the concatenated day timeline.
-    """
-    function_data: dict[str, Any] = {}
-    day_list: list[str] = []
-    id_list: list[str] = []
+    def horizon_factor(tick):
+        day_fraction = (tick / DAY_DURATION_TICKS - 0.25) % 1
+        # add some easing to make sun slower at noon, faster at midnight (to match vanilla)
+        ease = 0.5 - math.cos(day_fraction * math.pi) / 2
+        angle = (2 * day_fraction + ease) / 3
+        # find the height of the sun, 1 at noon, -1 midnight
+        sun_height = math.cos(angle * 2 * math.pi)
+        # stretch the sun_height value, <=-0.4 = 0, 0 = 0.5, >=0.4 = 1
+        factor = min(max(sun_height / 0.4 * 0.5 + 0.5, 0), 1)
+        return factor
 
-    # start with day 0 (first 6000 ticks)
-    full_timeline = build_day_zero(default_data)
+    def by_tick(keyframe):
+        return keyframe["ticks"]
 
-    # loop over day definitions
-    for file_path in folder_path.glob("*.json"):
+    for day, data in enumerate(mood_track):
+        # sunset/sunrise colors, these override vanilla values instead of using multiplication
+        color = data[0]
+        base = [int(color.lstrip("#")[i:i + 2], 16) / 255 for i in (0, 2, 4)]
+ 
+        for tick in SUNSET_TICK_SAMPLE_POINTS:
+            g = horizon_factor(tick)
+            # alpha is high at sunset/sunrise, low at noon/midnight
+            alpha = (1 - 0.99 * (1 - math.sin(g * math.pi))) ** 2
+            # hue shift to match vanilla
+            rgb = [base[0] + 0.3 * (g - 0.5),
+                   base[1] + 0.7 * (g * g - 0.25),
+                   base[2]]
+            argb = [int(min(max(c, 0), 1) * 255) for c in [alpha, *rgb]]
 
-        file_name = file_path.stem
-
-        with file_path.open("r", encoding="utf-8") as f:
-            day_data_dict = json.load(f)
-        day_data = DayData(**day_data_dict)
-
-
-        # add file to markers to add to timeline later
-        id_list.append(file_name)
-
-        # add to a lookup list
-        day_list.append(f'{day_data.settings["in_type"]}'+'[{'+f'id:"{file_name}"'+'}]')
-
-        # loop over supported moon phases
-        moon_phases = day_data.settings.get("moon_phase", [])
-        for moon_phase in moon_phases:
-
-            day_build, functions = register_day(default_data, day_data, moon_phase)
-
-            full_timeline = append_to_timeline(full_timeline, day_build)
-
-            function_moon_phase = function_data.setdefault(moon_phase, {})
-            function_entries = function_moon_phase.setdefault(day_data.settings["in_type"], [])
-            function_entries.append({
-                "in_type": day_data.settings["in_type"],
-                "out_type": day_data.settings["out_type"],
-                "weight": day_data.settings["weight"],
-                "id": file_name,
-                "moon_phase": moon_phase,
-                "functions": functions
+            # sunrise/sunset of a day technically falls on different days, so we wrap them backwards
+            offset = tick - DAY_DURATION_TICKS if tick > 18000 else tick
+            sunrise_sunset_keyframes.append({
+                "ticks": (day * DAY_DURATION_TICKS + offset) % period,
+                "value": "#" + "".join(f"{c:02x}" for c in argb),
             })
 
-            # add timeline marker
-            full_timeline.time_markers[f"gm4_timelines:internal.{file_name}.{moon_phase}"] = TimeMarker(
-                show_in_commands=False,
-                ticks = full_timeline.period_ticks
-            )
-            full_timeline.period_ticks += day_build.period_ticks
+        brightness = data[1]
+        shade = apply_brightness("#ffffff", brightness)
+        keyframes_timing_sky_light = [
+            {"ticks": day * DAY_DURATION_TICKS + tick, "value": shade}
+            for tick in (730, 11270, 13140, 22860)
+        ]
+        keyframes_timing = [
+            {"ticks": day * DAY_DURATION_TICKS + tick, "value": shade}
+            for tick in (133, 11867, 13670, 22330)
+        ]
 
-    # create function
-    day_data: dict[str, Any] = {"registry":function_data,"reference_list":day_list}
+        sky_light_keyframes.extend(keyframes_timing_sky_light)
+        fog_keyframes.extend(keyframes_timing)
+        sky_keyframes.extend(keyframes_timing)
 
-    return full_timeline, id_list, day_data
+    return {
+        "period_ticks": period,
+        "clock": "minecraft:overworld",
+        "tracks": {
+            "minecraft:visual/sunrise_sunset_color": {
+                "keyframes": sorted(sunrise_sunset_keyframes, key=by_tick)
+            },
+            "minecraft:visual/sky_light_color": {
+                "modifier": "multiply",
+                "keyframes": sorted(sky_light_keyframes, key=by_tick)
+            },
+            "minecraft:visual/fog_color": {
+                "modifier": "multiply",
+                "keyframes": sorted(fog_keyframes, key=by_tick)
+            },
+            "minecraft:visual/sky_color": {
+                "modifier": "multiply",
+                "keyframes": sorted(sky_keyframes, key=by_tick)
+            },
+        },
+    }
 
-
-
-def build_day_zero(default_data: TimelineData) -> TimelineData:
+# | SEASONS
+def blend(values):
     """
-    Build the first ticks from daytime = 0 to daytime = TICK_OFFSET, this uses the
-    default day
-
-    Args:
-        default_data: Default timeline used as a base for the first few ticks.
-
-    Returns:
-        TimelineData instance representing the day timeline.
+    Average a list of numbers or "#rrggbb" colors.
     """
-    day_zero = copy.deepcopy(default_data)
-    start_tick = DAY_DURATION_TICKS - TICK_OFFSET
-
-    # get only the last TICK_OFFSET ticks from the default timeline
-    for track in day_zero.tracks.values():
-        new_keyframes: list[Keyframe] = []
-
-        for kf in track.keyframes:
-            if kf.ticks >= start_tick:
-                new_keyframes.append(
-                    Keyframe(
-                        ticks=kf.ticks - start_tick,
-                        value=copy.deepcopy(kf.value),
-                    )
-                )
-        track.keyframes = new_keyframes
-
-    # add this start to the full_timeline
-    full_timeline = append_to_timeline(TimelineData(clock="minecraft:overworld", period_ticks=0, time_markers={}, tracks={}), day_zero)
-    full_timeline.period_ticks += TICK_OFFSET
-
-    return full_timeline
-
-
-
-def register_day(
-        default_data: TimelineData,
-        day_data: DayData,
-        moon_phase: str
-        ) -> Tuple[TimelineData, List[Dict[str, Any]]]:
-    """
-    Build the day data for a day definition, add moon phase and slime spawn chance
-    tracks and get scheduled function calls. Any non-modified tracks are taken from default_data
-
-    Args:
-        default_data: Base timeline providing default tracks and values.
-        day_data: Parsed day configuration and schedule.
-        moon_phase: Moon phase identifier for this day variant.
-
-    Returns:
-        A tuple containing the generated day timeline and a list of function
-        calls to be triggered at specific ticks.
-    """
-    result = TimelineData(clock="minecraft:overworld", period_ticks=default_data.period_ticks, time_markers={}, tracks={})
-    seen_tracks: set[str] = set()
-    functions: List[Dict[str, Any]] = []
-
-    # create the moon phase track
-    track_name = "minecraft:visual/moon_phase"
-    result.tracks[track_name] = Track(
-        keyframes=[Keyframe(ticks=0, value=moon_phase)]
-    )
-    seen_tracks.add(track_name)
-
-    # create the surface slime spawn chance track
-    slime_value = SLIME_VALUES.get(moon_phase, 0.0)
-    track_name = "minecraft:gameplay/surface_slime_spawn_chance"
-    result.tracks[track_name] = Track(
-        keyframes=[Keyframe(ticks=0, value=slime_value)],
-        modifier="maximum",
-        ease="constant"
-    )
-    seen_tracks.add(track_name)
-
-    # any tracks in the schedule
-    for entry in day_data.schedule:
-        ticks = entry.time
-        effects = entry.effects
-
-        # register function calls
-        if entry.functions:
-            functions.append({"tick":ticks,"functions":entry.functions})
-
-        # transform effects into timeline tracks
-        for effect_name, value in effects.items():
-            track_name = f"minecraft:{effect_name}"
-            seen_tracks.add(track_name)
-
-            track = result.tracks.get(track_name)
-            if not track:
-                default_track = default_data.tracks.get(track_name)
-                track = Track(
-                    keyframes=[],
-                    modifier=default_track.modifier if default_track else None,
-                    ease=default_track.ease if default_track else None
-                )
-                result.tracks[track_name] = track
-
-            track.keyframes.append(Keyframe(ticks=ticks, value=value))
-
-    # copy over untouched default tracks
-    for track_name, track_data in default_data.tracks.items():
-        if track_name not in seen_tracks:
-            result.tracks[track_name] = copy.deepcopy(track_data)
-
-    return result, functions
-
-
-def append_to_timeline(full_timeline: TimelineData, new_data: TimelineData) -> TimelineData:
-    """
-    Append the next day timeline into the full timeline by offsetting its ticks, they are
-    shifted by the current period of the full timeline and then merged into the matching
-    tracks.
-
-    Args:
-        full_timeline: The timeline being appended to.
-        new_data: The timeline segment to append.
-
-    Returns:
-        The build timeline with the new timeline data merged in.
-    """
-    offset = full_timeline.period_ticks
-
-    for track_name, src_track in new_data.tracks.items():
-
-        # find matching track, or create if neccesary
-        dst_track = full_timeline.tracks.get(track_name)
-        if not dst_track:
-            dst_track = Track(
-                keyframes=[],
-                modifier=src_track.modifier,
-                ease=copy.deepcopy(src_track.ease)
-            )
-            full_timeline.tracks[track_name] = dst_track
-
-        # append the keyframes, adding the offset to each ticks value
-        for kf in src_track.keyframes:
-            dst_track.keyframes.append(
-                Keyframe(ticks=kf.ticks + offset, value=copy.deepcopy(kf.value))
-            )
-
-    return full_timeline
+    if isinstance(values[0], str):
+        channels = [blend([int(v[i:i + 2], 16) for v in values]) for i in (1, 3, 5)]
+        return "#" + "".join(f"{int(c + 0.5):02x}" for c in channels)
+    return round(sum(values) / len(values), 3)
+ 
+def generate_season_timeline():
+    calendar = [settings for _, days, settings in SEASONS for _ in range(days)]
+    half = SEASON_BLEND_DAYS // 2
+ 
+    daily = {
+        "fog_color": ("tint", "multiply"),
+        "sky_light_color": ("tint", "multiply"),
+        "water_fog_color": ("water", "multiply"),
+        "cloud_height": ("cloud_height", "multiply"),
+        "fog_end_distance": ("fog", "multiply"),
+        "water_fog_end_distance": ("water_fog", "multiply"),
+        "star_brightness": ("stars", "multiply"),
+    }
+    tracks = {
+        f"minecraft:visual/{name}": {"modifier": modifier, "keyframes": []}
+        for name, (_, modifier) in daily.items()
+    }
+    sky_keyframes = []
+ 
+    for day in range(LENGTH_SEASON):
+        # blend when between seasons
+        nearby = [calendar[(day + i) % LENGTH_SEASON] for i in range(-half, half + 1)]
+        today = {key: blend([n[key] for n in nearby]) for key in calendar[0]}
+        start = day * DAY_DURATION_TICKS
+ 
+        for name, (key, _) in daily.items():
+            tracks[f"minecraft:visual/{name}"]["keyframes"].append(
+                {"ticks": start + 6000, "value": today[key]})
+ 
+        # added to the sky color by day, nothing added at night
+        for tick, value in [(133, today["sky_add"]), (11867, today["sky_add"]),
+                            (13670, "#000000"), (22330, "#000000")]:
+            sky_keyframes.append({"ticks": start + tick, "value": value})
+ 
+    tracks["minecraft:visual/sky_color"] = {"modifier": "add", "keyframes": sky_keyframes}
+ 
+    return {
+        "period_ticks": LENGTH_SEASON * DAY_DURATION_TICKS,
+        "clock": "minecraft:overworld",
+        "tracks": tracks,
+    }
