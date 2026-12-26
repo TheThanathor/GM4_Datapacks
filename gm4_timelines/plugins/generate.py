@@ -46,26 +46,26 @@ SUNSET_COLORS = [
     ("#66606e", 0.35, 1),
 ]
 FOG_CURVE = [
-    # (percentage, foggyness) - e.g. the foggiest 20% of days have a foggyness at or below 0.33, foggyness is a multiplier to the fog distance
+    # (percentage, foggyness) - e.g. the foggiest 25% of days have a foggyness at or below 0.25, foggyness is a multiplier to the fog distance
     (0.00, 0.01),
-    (0.02, 0.05),
-    (0.07, 0.15),
-    (0.20, 0.33),
-    (0.55, 0.5),
-    (0.75, 1.0),
-    (1.00, 1.0)
+    (0.10, 0.05),
+    (0.15, 0.15),
+    (0.25, 0.25),
+    (0.55, 0.4),
+    (0.75, 0.5),
+    (1.00, 0.8)
     ]
 # seasons are custom defined as they're more consistent during their duration
 SEASON_BLEND_DAYS = 5
 SEASONS = [
     ("spring", 17, {"sky_add": "#020604", "tint": "#f6fff8", "water": "#f0fff8",
-                    "cloud_height": 0.9, "fog": 1.0, "water_fog": 1.2, "stars": 1.0}),
+                    "cloud_height": 0.9, "fog": 0.9, "water_fog": 1.2, "stars": 1.0}),
     ("summer", 23, {"sky_add": "#0c0804", "tint": "#fffaf0", "water": "#ffffff",
-                    "cloud_height": 1.25, "fog": 1.0, "water_fog": 1.1, "stars": 0.75}),
+                    "cloud_height": 1.25, "fog": 1.0, "water_fog": 1.0, "stars": 0.75}),
     ("autumn", 18, {"sky_add": "#080400", "tint": "#f2e6d8", "water": "#d8d0b8",
-                    "cloud_height": 1.0, "fog": 0.75, "water_fog": 0.8, "stars": 1.0}),
+                    "cloud_height": 1.0, "fog": 0.65, "water_fog": 0.65, "stars": 1.0}),
     ("winter", 15, {"sky_add": "#040a14", "tint": "#e4eeff", "water": "#d8e4ff",
-                    "cloud_height": 0.75, "fog": 0.9, "water_fog": 1.0, "stars": 1.5}),
+                    "cloud_height": 0.75, "fog": 0.8, "water_fog": 0.8, "stars": 1.5}),
 ]
 
 
