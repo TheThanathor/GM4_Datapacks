@@ -1,6 +1,6 @@
 import math
 
-from ..globals import mix, generate_wave, DAY
+from ..globals import mix, generate_wave, DAY, RAIN_SAMPLE_FREQ
 
 PRECIPITATION_DAYS = 89
 TICKS = [
@@ -11,6 +11,11 @@ TICKS = [
     (18000, False),
     (22330, False)
 ]
+
+RAIN_SCORE = {
+    "dense": -50,
+    "nearby": 40,
+}
 
 FOG_CURVE = [
     # (percentage, foggyness) - e.g. the foggiest 25% of days have a foggyness at or below 0.25, foggyness is a multiplier to the fog distance
@@ -43,6 +48,28 @@ def argb(alpha, color):
     return f"#{int(alpha * 255 + 0.5):02x}{color[-6:]}"
 
 
+def generate_precipitation_rain_storage(fog_wave, start_wave):
+    def clamp(x):
+        return min(max(x, 0), 1)
+
+    def at(tick):
+        day, time = divmod(tick % (PRECIPITATION_DAYS * DAY), DAY)
+        value = fog_wave(day, time)
+        density = clamp((0.4 - value) / 0.35)
+        return density, (1 - value) * start_wave(day, time)
+
+    scores = []
+    for tick in range(0, PRECIPITATION_DAYS * DAY, RAIN_SAMPLE_FREQ):
+        middle = tick + RAIN_SAMPLE_FREQ // 2
+        density, start = at(middle)
+        nearby = max(at(middle + d)[0] for d in (-6000, -3000, 3000, 6000))
+        approaching = max(nearby - density, 0)
+        high_start = clamp(start / 0.5)
+        score = (RAIN_SCORE["dense"] * density * (1 - high_start)
+                 + RAIN_SCORE["nearby"] * approaching * high_start)
+        scores.append(round(score))
+    return f"data modify storage gm4_timelines:weather precipitation set value {scores}"
+
 def generate_precipitation_timeline():
     def fog_shape(level, tick):
         for (x0, y0), (x1, y1) in zip(FOG_CURVE, FOG_CURVE[1:]):
@@ -54,7 +81,6 @@ def generate_precipitation_timeline():
         return max(value, 0.01) ** morning
 
     def tint_shape(level, tick):
-        # -1 = dark fog, 0 = normal, 1 = bright fog; each extreme is occasional
         if level > 0.75:
             return min((level - 0.75) / 0.1, 1)
         if level < 0.25:
@@ -68,7 +94,7 @@ def generate_precipitation_timeline():
     start_wave = generate_wave(PRECIPITATION_DAYS, [(9, 0.7), (19, 1.0), (43, 0.5)],
                                lambda level, tick: 0.25 + 0.75 * level,
                                "fog_start", True)
-    
+
     distances = ["fog_end_distance", "fog_start_distance", "sky_fog_end_distance",
                  "cloud_fog_end_distance", "star_brightness", "cloud_height", "cloud_color"]
     modifiers = {name: "multiply" for name in distances}
@@ -103,7 +129,7 @@ def generate_precipitation_timeline():
             for name, v in values.items():
                 frames[name].append({"ticks": day * DAY + tick, "value": v})
 
-    return {
+    timeline = {
         "clock": "minecraft:overworld",
         "period_ticks": PRECIPITATION_DAYS * DAY,
         "tracks": {
@@ -111,3 +137,6 @@ def generate_precipitation_timeline():
             for name, keys in frames.items()
         },
     }
+    function = generate_precipitation_rain_storage(fog_wave, start_wave)
+
+    return timeline, function

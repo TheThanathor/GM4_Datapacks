@@ -1,4 +1,4 @@
-from ..globals import mix, generate_wave, DAY
+from ..globals import mix, generate_wave, DAY, RAIN_SAMPLE_FREQ
 
 OVERCAST_DAYS = 79
 TICKS = [
@@ -25,6 +25,38 @@ HEAVY = { # settings for heavily overcast days
     "sky_light_color": "#9698a6",
     "sky_fog_end_distance": 0.35,
 }
+
+RAIN_SCORE = {
+    "no_clouds": -40,
+    "full_cover": 10,
+    "low_clouds": 15,
+    "dark_clouds": 20,
+    "heavy": 110,
+}
+
+def generate_overcast_rain_storage(height, cover, shade, heavy_wave):
+    """Function that stores this timeline's part of the rain score."""
+
+    def clamp(x):
+        return min(max(x, 0), 1)
+
+    scores = []
+    for tick in range(0, OVERCAST_DAYS * DAY, RAIN_SAMPLE_FREQ):
+        day, time = divmod(tick + RAIN_SAMPLE_FREQ // 2, DAY)
+        heavy = heavy_wave(day, time)
+        amount = max(cover(day, time), heavy)
+        low = clamp(1.5 - height(day, time))
+        dark = clamp((1 - shade(day, time)) / 0.15)
+        score = (
+                   RAIN_SCORE["no_clouds"] * (1 - amount)
+                 + amount * (RAIN_SCORE["full_cover"]            
+                             + RAIN_SCORE["low_clouds"] * low
+                             + RAIN_SCORE["dark_clouds"] * dark
+                            )
+                 + RAIN_SCORE["heavy"] * heavy
+                )
+        scores.append(round(score))
+    return f"data modify storage gm4_timelines:weather overcast set value {scores}"
 
 
 def generate_overcast_timeline():
@@ -80,7 +112,7 @@ def generate_overcast_timeline():
             for name, value in values.items():
                 frames[name].append({"ticks": day * DAY + tick, "value": value})
 
-    return {
+    timeline = {
         "clock": "minecraft:overworld",
         "period_ticks": OVERCAST_DAYS * DAY,
         "tracks": {
@@ -88,3 +120,6 @@ def generate_overcast_timeline():
             for name, keys in frames.items()
         },
     }
+    function = generate_overcast_rain_storage(height, cover, shade, heavy_wave)
+
+    return timeline, function
