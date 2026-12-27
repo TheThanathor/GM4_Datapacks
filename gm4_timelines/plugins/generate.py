@@ -7,8 +7,28 @@ from .build.overcast import generate_overcast_timeline
 from .build.precipitation import generate_precipitation_timeline
 
 
-## | SETTINGS
-DAY_DURATION_TICKS: int = 24000
+## | MAIN
+def beet_default(ctx: Context) -> None:
+
+    add_timeline(ctx, "mood", generate_mood_timeline())
+    ctx.data["gm4_timelines:night"] = Timeline(generate_night_timeline())
+    add_timeline(ctx, "precipitation", generate_precipitation_timeline())
+    add_timeline(ctx, "overcast", generate_overcast_timeline())
+
+    # ctx.data["gm4_timelines:season"] = Timeline(generate_season_timeline())
+
+# we split the timelines into 1 file per track to keep the files smaller
+def add_timeline(ctx, name, timeline):
+    ids = []
+    for track, data in timeline["tracks"].items():
+        timeline_id = f"gm4_timelines:{name}/{track.split('/')[-1]}"
+        ctx.data[timeline_id] = Timeline({**timeline, "tracks": {track: data}})
+        ids.append(timeline_id)
+    ctx.data[f"gm4_timelines:{name}"] = TimelineTag({"values": ids})
+
+
+
+
 
 # seasons are custom defined as they're more consistent during their duration
 SEASON_BLEND_DAYS = 5
@@ -22,28 +42,6 @@ SEASONS = [
     ("winter", 15, {"sky_add": "#040a14", "tint": "#e4eeff", "water": "#d8e4ff",
                     "cloud_height": 0.75, "fog": 0.8, "water_fog": 0.8, "stars": 1.5}),
 ]
-
-
-
-## | MAIN
-def beet_default(ctx: Context) -> None:
-
-    add_timeline(ctx, "mood", generate_mood_timeline())
-    ctx.data["gm4_timelines:night"] = Timeline(generate_night_timeline())
-    add_timeline(ctx, "precipitation", generate_precipitation_timeline())
-    add_timeline(ctx, "overcast", generate_overcast_timeline())
-
-    ## SEASON
-    # ctx.data["gm4_timelines:season"] = Timeline(generate_season_timeline())
-
-def add_timeline(ctx, name, timeline):
-    """Save each track as its own timeline, grouped under a tag."""
-    ids = []
-    for track, data in timeline["tracks"].items():
-        timeline_id = f"gm4_timelines:{name}/{track.split('/')[-1]}"
-        ctx.data[timeline_id] = Timeline({**timeline, "tracks": {track: data}})
-        ids.append(timeline_id)
-    ctx.data[f"gm4_timelines:{name}"] = TimelineTag({"values": ids})
 
 # | SEASONS
 def blend(values):

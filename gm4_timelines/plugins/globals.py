@@ -3,6 +3,7 @@ import random
 from bisect import bisect_left
 
 WEATHER_SEED = "WatEenWeertjeHe"
+DAY = 24000
 
 def mix(a, b, t):
     """Blend two "#rrggbb" colors; t=0 gives a, t=1 gives b."""

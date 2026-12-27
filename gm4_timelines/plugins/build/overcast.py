@@ -1,6 +1,5 @@
-from ..globals import mix, generate_wave
+from ..globals import mix, generate_wave, DAY
 
-DAY = 24000
 OVERCAST_DAYS = 79
 TICKS = [
     (133, True),

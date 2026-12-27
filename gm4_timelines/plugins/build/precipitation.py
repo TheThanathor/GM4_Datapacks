@@ -1,8 +1,7 @@
 import math
 
-from ..globals import mix, generate_wave
+from ..globals import mix, generate_wave, DAY
 
-DAY = 24000
 PRECIPITATION_DAYS = 89
 TICKS = [
     (133, True),

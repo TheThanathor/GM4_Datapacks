@@ -1,6 +1,5 @@
-from ..globals import mix
+from ..globals import mix, DAY
 
-DAY = 24000
 MOON_LIGHT = [1.0, 0.75, 0.5, 0.25, 0.0, 0.25, 0.5, 0.75]
 # time when internal skylight (starts decreasing, lowest, starts increasing, highest)
 TICK_TIMES = (12040, 13670, 22331, 23961)

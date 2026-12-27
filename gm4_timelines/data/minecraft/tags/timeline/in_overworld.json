@@ -2,9 +2,6 @@
     "replace": false,
     "values": [
         "gm4_timelines:dev",
-        "#gm4_timelines:mood",
-        "gm4_timelines:night",
-        "#gm4_timelines:precipitation",
-        "#gm4_timelines:overcast"
+        "#gm4_timelines:mood"
     ]
 }
