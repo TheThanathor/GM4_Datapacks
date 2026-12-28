@@ -18,9 +18,9 @@ LENGTH_SEASON = sum(days for _, days, _ in SEASONS)  # 73
 # final score = offset + swing * sine wave that repeats every "cycle" days
 SEASON_RAIN = {
     "spring": {"offset": -5, "swing": 35, "cycle": 1.7}, # frequent shorter rains
-    "summer": {"offset": -30, "swing": 25, "cycle": 8.0}, # less rain with long dry periods
+    "summer": {"offset": -15, "swing": 20, "cycle": 8.0}, # less rain with long dry periods
     "autumn": {"offset": 10, "swing": 10, "cycle": 5.0}, # more rain
-    "winter": {"offset": -10, "swing": 15, "cycle": 3.0}, # less rain
+    "winter": {"offset": -10, "swing": 10, "cycle": 2.0}, # less rain
 }
 
 
