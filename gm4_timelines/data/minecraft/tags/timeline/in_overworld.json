@@ -1,7 +1,8 @@
 {
+    "note": "order here is important, don't alphabetize it!",
     "replace": false,
     "values": [
-        "gm4_timelines:dev",
+        "gm4_timelines:base",
         "#gm4_timelines:mood",
         "gm4_timelines:night",
         "#gm4_timelines:precipitation",

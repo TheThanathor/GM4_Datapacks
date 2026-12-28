@@ -7,7 +7,6 @@ DAY = 24000
 RAIN_SAMPLE_FREQ = 3000
 
 def mix(a, b, t):
-    """Blend two "#rrggbb" colors; t=0 gives a, t=1 gives b."""
     pairs = [(int(a[i:i + 2], 16), int(b[i:i + 2], 16)) for i in (1, 3, 5)]
     return "#" + "".join(f"{int(x + (y - x) * t + 0.5):02x}" for x, y in pairs)
 

@@ -92,8 +92,7 @@ def generate_precipitation_timeline():
     tint_wave = generate_wave(PRECIPITATION_DAYS, [(7, 0.8), (17, 1.0), (41, 0.5)],
                               tint_shape, "fog_tint", True)
     start_wave = generate_wave(PRECIPITATION_DAYS, [(9, 0.7), (19, 1.0), (43, 0.5)],
-                               lambda level, tick: 0.25 + 0.75 * level,
-                               "fog_start", True)
+                               lambda level, tick: 0.25 + 0.75 * level, "fog_start", True)
 
     distances = ["fog_end_distance", "fog_start_distance", "sky_fog_end_distance",
                  "cloud_fog_end_distance", "star_brightness", "cloud_height", "cloud_color"]
