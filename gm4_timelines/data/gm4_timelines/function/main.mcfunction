@@ -23,8 +23,8 @@ title @a[tag=gm4_timelines_dev] actionbar [{score:{name:"$score.total",objective
 
 # rain/thunder thresholds
 scoreboard players set $weather.current gm4_timeline_data 0
-execute if score $score.total gm4_timeline_data matches 50.. run scoreboard players set $weather.current gm4_timeline_data 1
-execute if score $score.total gm4_timeline_data matches 145.. run scoreboard players set $weather.current gm4_timeline_data 2
+execute if score $score.total gm4_timeline_data matches 35.. run scoreboard players set $weather.current gm4_timeline_data 1
+execute if score $score.total gm4_timeline_data matches 60.. run scoreboard players set $weather.current gm4_timeline_data 2
 
 execute if score $weather.current gm4_timeline_data = $weather.before gm4_timeline_data run return 0
 scoreboard players operation $weather.before gm4_timeline_data = $weather.current gm4_timeline_data

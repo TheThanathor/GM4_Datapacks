@@ -27,6 +27,15 @@
           "value": "#FFB88C"
         }
       ]
+    },
+    "minecraft:visual/star_brightness": {
+      "modifier": "multiply",
+      "keyframes": [
+        {
+          "ticks": 0,
+          "value": 3
+        }
+      ]
     }
   }
 }
