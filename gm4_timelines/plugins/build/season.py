@@ -17,10 +17,10 @@ LENGTH_SEASON = sum(days for _, days, _ in SEASONS)  # 73
 
 # final score = offset + swing * sine wave that repeats every "cycle" days
 SEASON_RAIN = {
-    "spring": {"offset": -5, "swing": 35, "cycle": 1.7}, # frequent shorter rains
-    "summer": {"offset": -15, "swing": 20, "cycle": 8.0}, # less rain with long dry periods
-    "autumn": {"offset": 10, "swing": 10, "cycle": 5.0}, # more rain
-    "winter": {"offset": -10, "swing": 10, "cycle": 2.0}, # less rain
+    "spring": {"offset": -5, "swing": 35, "cycle": 0.7}, # frequent shorter rains
+    "summer": {"offset": -10, "swing": 30, "cycle": 12.0}, # dry with a long wet period in the middle
+    "autumn": {"offset": 10, "swing": 10, "cycle": 4.0}, # more rain
+    "winter": {"offset": -10, "swing": 10, "cycle": 1.0}, # less rain
 }
 
 
@@ -44,7 +44,7 @@ def generate_season_rain_storage():
     calendar = season_calendar()
     scores = []
     for tick in range(0, LENGTH_SEASON * DAY, RAIN_SAMPLE_FREQ):
-        time = (tick + RAIN_SAMPLE_FREQ // 2) / DAY  # middle of the slot, in days
+        time = (tick + RAIN_SAMPLE_FREQ // 2) / DAY
         values = []
         for day in nearby_days(tick // DAY):
             rain = SEASON_RAIN[calendar[day]]

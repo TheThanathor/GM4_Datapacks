@@ -30,7 +30,7 @@ FOG_CURVE = [
     ]
 
 # effects at the thickest fog, scaled down for thinner fog
-CLOUD_HEIGHT_DROP = 0.3
+CLOUD_HEIGHT_DROP = 0.4
 CLOUD_COLOR = "#8c8e98"
 SKY_COLOR_ALPHA = 0.7
 SKY_COLOR = "#7c828c"

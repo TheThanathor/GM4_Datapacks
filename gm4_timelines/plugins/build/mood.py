@@ -33,13 +33,25 @@ SUNSET_COLORS = [  # (color, weight)
 ]
 DAYTIME_COLORS = [  # (color, weight)
     ("#78a7ff", 10), # vanila color
-    ("#4d7cff", 6), # from summit timeline
+    ("#6db4ff", 6),
+    ("#8fbcff", 5),
+    ("#5c92ff", 5),
+    ("#8cd0ff", 4),
+    ("#4d7cff", 3), # from summit timeline
+    ("#3d6ae8", 3),
+    ("#a3c4ff", 3),
+    ("#55c4f0", 2),
+    ("#8a9cff", 1),
+    ("#b8cdf5", 1),
 ]
 
 # how much the tint can influence different attributes at full sunset/sunrise
 SKY_COLOR_STRENGTH = 0.35
 FOG_COLOR_STRENGTH = 0.5
 SKY_LIGHT_COLOR_STRENGTH = 0.75
+
+DAYTIME_SKY_STRENGTH = 0.8
+DAYTIME_FOG_STRENGTH = 0.33
 
 def pick_days(options, seed):
     # add each color at least once, the rest are picked based on weight
@@ -108,11 +120,11 @@ def generate_mood_timeline():
             strength = math.sin(math.pi * (tick - 730) / (11270 - 730))
             frames["sky_color"].append({
                 "ticks": day * DAY + tick,
-                "value": argb(strength, daytimes[day]),
+                "value": argb(DAYTIME_SKY_STRENGTH * strength, daytimes[day]),
             })
             frames["fog_color"].append({
                 "ticks": day * DAY + tick,
-                "value": argb(0.33 * strength, daytimes[day]),
+                "value": argb(DAYTIME_FOG_STRENGTH * strength, daytimes[day]),
             })
 
     return {
